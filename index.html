@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#17243a">
+  <title>終極密碼大富翁｜3D 研究碼頭</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark">⌁</span><span><b>終極密碼大富翁</b><small>ULTIMATE PASSWORD · DOCK 07</small></span></a>
+      <div class="top-meta"><span class="live-dot"></span><span>研究碼頭連線中</span><span class="top-divider"></span><span>雙人競賽</span></div>
+      <button class="btn btn-ghost" id="resetTop">↻　重新開始</button>
+    </header>
+
+    <main class="main-layout">
+      <section class="stage-column">
+        <div class="stage-heading"><div><p class="eyebrow">THE SECRET NUMBER RACE</p><h1>碼頭密碼研究道</h1><p class="subheading">猜得越接近，前進得越遠。率先抵達 30 格即可獲勝！</p></div><div class="stage-status"><span class="status-chip"><i></i> LIVE MATCH</span><span class="round-label" id="roundLabel">ROUND 01</span></div></div>
+        <div class="scene-frame">
+          <div id="scene" aria-label="3D 大富翁棋盤場景"></div>
+          <div class="scene-vignette"></div>
+          <div class="scene-top-left"><span class="scene-tag">◈　DOCK ARENA</span><span class="scene-tag muted">3D BOARD / 01—30</span></div>
+          <div class="scene-bottom"><div class="legend"><span><i class="legend-dot p1"></i>玩家 1</span><span><i class="legend-dot p2"></i>玩家 2</span><span><i class="legend-dot goal"></i>終點</span></div><div class="scene-controls"><button class="icon-btn" id="viewIso" title="斜俯視">◩</button><button class="icon-btn" id="viewTop" title="俯視">▦</button><button class="icon-btn" id="viewWide" title="全景">◎</button><button class="icon-btn" id="viewEvent" title="事件特寫">⌕</button></div></div>
+          <div class="scene-loading" id="sceneLoading">正在建構 3D 研究碼頭…</div>
+          <div class="winner-overlay hidden" id="winnerOverlay"><div class="winner-card"><div class="winner-crown">♛</div><p>DOCK CHAMPION</p><h2 id="winnerName">玩家 1 獲勝！</h2><span>終極密碼挑戰完成</span><button class="btn btn-primary" id="playAgain">再玩一局　↗</button></div></div>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card"><span class="stat-icon">◷</span><div><small>遊戲時間</small><b id="elapsed">00:00</b></div></div>
+          <div class="stat-card"><span class="stat-icon">↗</span><div><small>總回合</small><b id="turnCount">0</b></div></div>
+          <div class="stat-card"><span class="stat-icon">⚑</span><div><small>目前領先</small><b id="leader">尚未分出</b></div></div>
+          <div class="stat-card progress-stat"><span class="stat-icon">▤</span><div><small>賽道進度</small><b id="progressText">0 / 30</b></div><div class="progress-track"><i id="progressFill"></i></div></div>
+        </div>
+      </section>
+
+      <aside class="control-column">
+        <section class="panel turn-panel">
+          <div class="panel-head"><div><p class="eyebrow">YOUR TURN</p><h2>輪到誰了？</h2></div><span class="turn-badge" id="turnBadge">PLAYER 1</span></div>
+          <div class="active-player"><div class="avatar avatar-p1" id="activeAvatar">1</div><div class="active-info"><b id="activeName">玩家 1</b><small id="activeCaption">準備好迎接挑戰了嗎？</small></div><span class="active-pulse"></span></div>
+          <div class="range-block"><div class="range-top"><span>目前密碼範圍</span><b id="rangeText">1 — 100</b></div><div class="range-rail"><i id="rangeProgress"></i></div><div class="range-ends"><span>LOW 01</span><span>HIGH 100</span></div></div>
+          <form id="guessForm" class="guess-form"><label for="guessInput">輸入你的猜測</label><div class="guess-input-wrap"><input id="guessInput" type="number" inputmode="numeric" min="1" max="100" placeholder="輸入 1～100" required autocomplete="off"><span>↵</span></div><button class="btn btn-primary submit-btn" id="guessButton" type="submit">確認猜測 <span>→</span></button><p class="input-hint" id="inputHint">請輸入範圍內的整數，送出後將揭曉提示。</p></form>
+          <div class="feedback" id="feedback" aria-live="polite"><span class="feedback-icon">✦</span><span>等待第一個數字挑戰…</span></div>
+        </section>
+
+        <section class="panel players-panel"><div class="panel-head compact"><div><p class="eyebrow">RACE POSITION</p><h2>玩家進度</h2></div><span class="tiny-label">FINISH · 30</span></div>
+          <div class="player-line"><div class="player-dot p1-dot">1</div><div class="player-details"><b>玩家 1</b><div class="mini-track"><i id="p1Progress"></i></div></div><strong id="p1Position">0<span>/30</span></strong></div>
+          <div class="player-line"><div class="player-dot p2-dot">2</div><div class="player-details"><b>玩家 2</b><div class="mini-track"><i id="p2Progress"></i></div></div><strong id="p2Position">0<span>/30</span></strong></div>
+        </section>
+
+        <section class="panel rules-panel"><div class="panel-head compact"><div><p class="eyebrow">QUICK GUIDE</p><h2>前進規則</h2></div><span class="tiny-label">差距 → 格數</span></div>
+          <div class="rule-grid"><div><b>0</b><span>+5 格</span></div><div><b>1–5</b><span>+4 格</span></div><div><b>6–10</b><span>+3 格</span></div><div><b>11–20</b><span>+2 格</span></div><div><b>21–35</b><span>+1 格</span></div><div><b>36+</b><span>原地不動</span></div></div>
+        </section>
+        <div class="bottom-actions"><label class="toggle-label"><input type="checkbox" id="autoCamera" checked><span class="toggle"></span>自動事件鏡頭</label><label class="toggle-label"><input type="checkbox" id="lowPower"><span class="toggle"></span>低效能模式</label><button class="btn btn-ghost btn-small" id="skipAnimation">跳過動畫 ↗</button></div>
+      </aside>
+    </main>
+    <footer class="footer"><span>© DOCK 07 · ULTIMATE PASSWORD MONOPOLY</span><span>猜測 × 判斷 × 一點運氣</span></footer>
+  </div>
+  <script type="module" src="{{ url_for('static', filename='js/game.js') }}"></script>
+</body>
+</html>

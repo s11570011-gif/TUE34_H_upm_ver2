@@ -1,0 +1,82 @@
+# 終極密碼大富翁 V2.0
+
+雙人猜數字競賽結合 3D 棋盤。後端使用 Flask，前端使用 Three.js（透過 jsDelivr CDN 載入），3D 棋盤、棋子、燈光、攝影機、亮片與煙火皆以程序化方式建立。
+
+## 功能
+
+- 兩位玩家輪流猜測 1～100 的終極密碼。
+- 依原始 Python 規則計算移動：差距 0 前進 5 格；1～5 前進 4 格；6～10 前進 3 格；11～20 前進 2 格；21～35 前進 1 格；36 以上不移動。
+- 猜中後若尚未獲勝，抽取新密碼並將範圍重設為 1～100。
+- 首位抵達第 30 格的玩家獲勝。
+- 31 格立體棋盤、兩枚程序化 3D 棋偶、碼頭研究道、公開猜值板與封閉密碼箱。
+- 棋偶待機跳動、逐格移動、猜中亮片、勝利煙火／灑花及棋偶慶祝舞動。
+- 斜俯視、俯視、全景及事件特寫鏡頭；可關閉自動切鏡、跳過動畫及啟用低效能模式。
+- HUD 顯示目前玩家、範圍、回合、時間、玩家位置與進度。
+
+## 本機啟動（Windows）
+
+1. 安裝 Python 3.10 或更新版本。
+2. 在專案根目錄開啟 PowerShell 或命令提示字元。
+3. 建立並啟用虛擬環境：
+
+   ```powershell
+   py -m venv .venv
+   .venv\Scripts\Activate.ps1
+   ```
+
+4. 安裝套件：
+
+   ```powershell
+   py -m pip install -r requirements.txt
+   ```
+
+5. 啟動：
+
+   ```powershell
+   py app.py
+   ```
+
+6. 使用 Chrome 開啟 `http://127.0.0.1:5000`。
+
+Three.js 由 CDN 載入，因此遊玩時需要網路連線。遊戲本身不使用付費 AI API，也不依賴外部 3D 模型素材。
+
+## Render 部署
+
+專案已附 `render.yaml`。將整個資料夾推送至 GitHub，於 Render 選擇 New → Blueprint，連結該 repository 並套用 `render.yaml`。Render 會執行：
+
+- Build：`pip install -r requirements.txt`
+- Start：`gunicorn app:app`
+
+## API
+
+- `GET /api/state`：取得公開遊戲狀態（不包含秘密密碼）。
+- `POST /api/guess`：JSON body `{"guess": 42}`。
+- `POST /api/reset`：重新開始一局。
+
+## 專案結構
+
+```text
+ultimate_password_monopoly_v2/
+├── app.py
+├── game/
+│   ├── __init__.py
+│   └── engine.py
+├── templates/index.html
+├── static/
+│   ├── css/style.css
+│   └── js/
+│       ├── game.js
+│       └── scene3d.js
+├── tests/test_game.py
+├── original_game.py
+├── requirements.txt
+├── render.yaml
+├── README.md
+└── PROGRESS.md
+```
+
+## 注意事項
+
+- 目前遊戲狀態儲存在 Flask 程序記憶體中，適合課堂展示或單一遊戲房間；多房間／多人同時連線需要另行加入 session 或資料庫。
+- 前端 3D 畫面需支援 WebGL 的 Chrome 瀏覽器。
+- 本專案使用 Google Fonts Noto Sans TC 與 jsDelivr Three.js CDN；程序化 3D 幾何、材質及特效為本專案即時生成。若需完全離線使用，需將字型及 Three.js 套件改為本地資源。
