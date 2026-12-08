@@ -114,4 +114,4 @@ class GameEngine:
                 message += f" 輪到玩家 {self.current_player + 1}。"
 
             self.last_event = {"type": event_type, "message": message, "player": player["name"], "guess": guess, "steps": moved}
-            return {"ok": True, "result": {"hint": hint, "difference": difference, "steps": moved}, "state": self.get_public_state()}, 200
+            return {"ok": True, "result": {"hint": hint, "steps": moved}, "state": self.get_public_state()}, 200

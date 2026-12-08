@@ -22,15 +22,15 @@ export class DockScene {
   box(w,h,d,mat,x,y,z,group=this.scene,r=.06){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;}
   buildLights(){this.scene.add(new THREE.HemisphereLight(0xc8ddf1,0x344052,2.0));const key=new THREE.DirectionalLight(0xffe2b6,3.1);key.position.set(-13,24,13);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-25;key.shadow.camera.right=25;key.shadow.camera.top=25;key.shadow.camera.bottom=-25;key.shadow.bias=-.00025;this.scene.add(key);const rim=new THREE.DirectionalLight(0x8ab9ee,1.5);rim.position.set(8,11,-18);this.scene.add(rim);}
   buildEnvironment(){
-    this.box(42,.5,13,this.material(0x6f7d88,.9,.35),0,-.48,0,this.scene,.12);
+    this.box(25,.5,25,this.material(0x6f7d88,.9,.35),0,-.48,0,this.scene,.16);
     const floor=this.box(90,.2,80,this.material(0x1d2c40,.95,.08),0,-.85,0,this.scene,.04);floor.receiveShadow=true;
-    // Low dock bollards and amber guide lights in the rear, kept below the board's sightline.
-    for(let i=0;i<11;i++){const x=-17+i*3.4;this.box(.12,.85,.12,this.material(0x718392,.5,.6),x,.12,-5.3,this.scene,.04);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),new THREE.MeshStandardMaterial({color:COLORS.amber,emissive:COLORS.amber,emissiveIntensity:1.2}));lamp.position.set(x,.62,-5.3);this.scene.add(lamp);}
-    // Background gantry silhouette.
-    this.box(36,.22,.25,this.material(0x566a7e,.8,.35),0,3.1,-8,this.scene,.04);
-    for(const x of [-16,-8,0,8,16])this.box(.18,3.1,.18,this.material(0x60768a,.8,.45),x,1.5,-8,this.scene,.04);
-    // Secret vault at the far end.
-    const vault=new THREE.Group();vault.position.set(18.5,0,-1.7);this.scene.add(vault);
+    // Dock lights frame the square board without covering the numbered route.
+    for(let i=0;i<9;i++){const x=-9+i*2.25;for(const z of [-11.2,11.2]){this.box(.12,.72,.12,this.material(0x718392,.5,.6),x,.05,z,this.scene,.04);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),new THREE.MeshStandardMaterial({color:COLORS.amber,emissive:COLORS.amber,emissiveIntensity:1.2}));lamp.position.set(x,.48,z);this.scene.add(lamp);}}
+    // Low background gantry.
+    this.box(22,.22,.25,this.material(0x566a7e,.8,.35),0,2.8,-12,this.scene,.04);
+    for(const x of [-10,-5,0,5,10])this.box(.18,2.8,.18,this.material(0x60768a,.8,.45),x,1.35,-12,this.scene,.04);
+    // Secret vault behind the top edge of the board.
+    const vault=new THREE.Group();vault.position.set(0,0,-12.4);this.scene.add(vault);
     this.box(2.2,1.9,1.65,this.material(0x63798b,.35,.65),0,.85,0,vault,.12);
     this.box(1.7,1.35,.12,this.material(0x26384e,.4,.55),0,.9,.9,vault,.05);
     const dial=new THREE.Mesh(new THREE.TorusGeometry(.34,.075,12,32),this.material(COLORS.amber,.3,.6));dial.position.set(0,1,.99);vault.add(dial);
@@ -38,21 +38,44 @@ export class DockScene {
     const plate=new THREE.Mesh(new THREE.PlaneGeometry(1.45,.28),new THREE.MeshBasicMaterial({map:labelTexture('SEALED CODE','#f4c878','#26384e')}));plate.position.set(0,.38,.99);vault.add(plate);
   }
   buildBoard(){
-    this.box(34,.38,4.4,this.material(0x8795a0,.58,.52),0,-.18,0,this.scene,.16);
-    this.box(33.6,.12,4.05,this.material(0x263b55,.75,.2),0,.06,0,this.scene,.12);
-    this.tiles=[];
-    for(let i=0;i<=30;i++){
-      const x=-15+i;const tile=this.box(.9,.18,3.5,this.material(i===30?0x8b6740:(i%2?COLORS.tile:COLORS.tile2),.58,.18),x,.18,0,this.scene,.08);tile.userData.index=i;this.tiles.push(tile);
-      const number=new THREE.Mesh(new THREE.PlaneGeometry(.52,.32),new THREE.MeshBasicMaterial({map:labelTexture(String(i).padStart(2,'0'),i===30?'#fff0d3':'#dce7f0',i===30?'#9a6d32':'#2a405b'),transparent:false}));number.rotation.x=-Math.PI/2;number.position.set(x,.285,-1.32);this.scene.add(number);
-      if(i===0||i===30){const post=this.box(.14,.5,.14,this.material(i===30?COLORS.amber:0x8ab3d4,.35,.4),x,.42,-1.55,this.scene,.04);const glow=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),new THREE.MeshStandardMaterial({color:i===30?COLORS.amber:0x8ab3d4,emissive:i===30?COLORS.amber:0x8ab3d4,emissiveIntensity:1.3}));glow.position.set(x,.72,-1.55);this.scene.add(glow);}
-    }
-    // Guess ledger, left side of the board.
-    const ledger=new THREE.Group();ledger.position.set(-13,0,3.55);ledger.rotation.x=-.12;this.scene.add(ledger);
-    this.box(3.7,.35,1.4,this.material(0x8d9ba5,.45,.55),0,.15,0,ledger,.12);
-    this.box(3.45,.08,1.16,this.material(0x253b56,.5,.3),0,.36,0,ledger,.08);
-    const face=new THREE.Mesh(new THREE.PlaneGeometry(2.9,.72),new THREE.MeshBasicMaterial({map:labelTexture('GUESS LOG','#f2c879','#1f344d')}));face.rotation.x=-Math.PI/2;face.position.set(0,.415,0);ledger.add(face);
-    // Amber runway lights along both edges.
-    for(let i=0;i<=30;i+=2){for(const z of [-2.05,2.05]){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),new THREE.MeshStandardMaterial({color:COLORS.amber,emissive:COLORS.amber,emissiveIntensity:.8}));bulb.position.set(-15+i,.27,z);this.scene.add(bulb);}}
+    // The original HTML board is a 9x9 perimeter route with 31 numbered spaces.
+    // Keep its exact route order: bottom edge -> right edge -> top edge -> left edge.
+    this.box(20.8,.38,20.8,this.material(0x8795a0,.58,.52),0,-.18,0,this.scene,.22);
+    this.box(20.45,.12,20.45,this.material(0x263b55,.75,.2),0,.06,0,this.scene,.18);
+    const coords=[];
+    for(let c=1;c<=9;c++)coords.push([9,c]);
+    for(let r=8;r>=2;r--)coords.push([r,9]);
+    for(let c=9;c>=2;c--)coords.push([1,c]);
+    for(let r=2;r<=8;r++)coords.push([r,1]);
+    this.tilePositions=[];this.tiles=[];
+    coords.forEach(([row,col],i)=>{
+      const x=(col-5)*2, z=(row-5)*2;
+      this.tilePositions.push(new THREE.Vector3(x,.30,z));
+      const tile=this.box(1.78,.2,1.78,this.material(i===30?0x8b6740:(i%2?COLORS.tile:COLORS.tile2),.58,.18),x,.18,z,this.scene,.12);
+      tile.userData.index=i;this.tiles.push(tile);
+      const number=new THREE.Mesh(new THREE.PlaneGeometry(.72,.42),new THREE.MeshBasicMaterial({map:labelTexture(String(i).padStart(2,'0'),i===30?'#fff0d3':'#dce7f0',i===30?'#9a6d32':'#2a405b')}));
+      number.rotation.x=-Math.PI/2;number.position.set(x,.292,z-.48);this.scene.add(number);
+      if(i===0||i===30){
+        const post=this.box(.16,.58,.16,this.material(i===30?COLORS.amber:0x8ab3d4,.35,.4),x,.48,z-.68,this.scene,.05);
+        const glow=new THREE.Mesh(new THREE.SphereGeometry(.14,12,8),new THREE.MeshStandardMaterial({color:i===30?COLORS.amber:0x8ab3d4,emissive:i===30?COLORS.amber:0x8ab3d4,emissiveIntensity:1.3}));glow.position.set(x,.82,z-.68);this.scene.add(glow);
+      }
+    });
+    // Empty central island keeps the same open middle as the source board.
+    this.box(8,.22,8,this.material(0x314a62,.8,.16),0,.18,0,this.scene,.2);
+    const centerPlate=new THREE.Mesh(new THREE.PlaneGeometry(6.8,2.1),new THREE.MeshBasicMaterial({map:labelTexture('ULTIMATE PASSWORD','#f2c879','#1f344d')}));
+    centerPlate.rotation.x=-Math.PI/2;centerPlate.position.set(0,.30,0);this.scene.add(centerPlate);
+    // Public guess ledger is placed beside the left side of the square track.
+    const ledger=new THREE.Group();ledger.position.set(-11.8,0,0);ledger.rotation.x=-.12;this.scene.add(ledger);
+    this.box(2.7,.35,2.2,this.material(0x8d9ba5,.45,.55),0,.15,0,ledger,.12);
+    this.box(2.45,.08,1.95,this.material(0x253b56,.5,.3),0,.36,0,ledger,.08);
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(2.1,.8),new THREE.MeshBasicMaterial({map:labelTexture('GUESS LOG','#f2c879','#1f344d')}));face.rotation.x=-Math.PI/2;face.position.set(0,.415,0);ledger.add(face);
+    // Amber guide lamps sit just outside the four sides of the route.
+    for(let i=-4;i<=4;i+=2){for(const [x,z] of [[i*2,-9.7],[i*2,9.7],[-9.7,i*2],[9.7,i*2]]){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),new THREE.MeshStandardMaterial({color:COLORS.amber,emissive:COLORS.amber,emissiveIntensity:.8}));bulb.position.set(x,.27,z);this.scene.add(bulb);}}
+  }
+  tilePoint(index,playerIndex=0){
+    const p=this.tilePositions[Math.max(0,Math.min(30,index))].clone();
+    const radial=new THREE.Vector3(p.x,0,p.z);if(radial.lengthSq()>0)radial.normalize();
+    p.addScaledVector(radial,playerIndex===0?-.28:.28);p.y=.36;return p;
   }
   makePawn(color,accent){const g=new THREE.Group();const bodyMat=this.material(color,.34,.08);const accentMat=this.material(accent,.3,.18);
     const base=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,.16,24),accentMat);base.position.y=.08;base.castShadow=true;g.add(base);
@@ -63,23 +86,23 @@ export class DockScene {
     const nose=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),this.material(0xffd6c9,.4));nose.position.set(0,.68,.205);g.add(nose);
     return g;
   }
-  buildPieces(){this.tokens=[this.makePawn(COLORS.blue,0xc8e4ff),this.makePawn(COLORS.coral,0xffd2c8)];this.tokens.forEach((p,i)=>{p.position.set(-15,.35,i===0?-.55:.55);this.scene.add(p);});}
+  buildPieces(){this.tokens=[this.makePawn(COLORS.blue,0xc8e4ff),this.makePawn(COLORS.coral,0xffd2c8)];this.tokens.forEach((p,i)=>{p.position.copy(this.tilePoint(0,i));this.scene.add(p);});}
   resize(){const w=this.container.clientWidth||800,h=this.container.clientHeight||500;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);}
   setCamera(mode='iso',smooth=true,playerIndex=null){this.mode=mode;let pos,target;
-    if(mode==='top'){pos=new THREE.Vector3(0,35,.01);target=new THREE.Vector3(0,0,0);}
-    else if(mode==='wide'){pos=new THREE.Vector3(26,28,36);target=new THREE.Vector3(0,0,0);}
+    if(mode==='top'){pos=new THREE.Vector3(0,34,.01);target=new THREE.Vector3(0,0,0);}
+    else if(mode==='wide'){pos=new THREE.Vector3(25,27,32);target=new THREE.Vector3(0,0,0);}
     else if(mode==='event'){const idx=playerIndex??0;const p=this.tokens[idx];target=p.position.clone().add(new THREE.Vector3(0,.5,0));pos=target.clone().add(new THREE.Vector3(4.2,3.2,5.5));}
-    else{pos=new THREE.Vector3(22,22,28);target=new THREE.Vector3(0,0,0);}
+    else{pos=new THREE.Vector3(22,24,27);target=new THREE.Vector3(0,0,0);}
     this.focusTarget=target.clone();if(!smooth){this.camera.position.copy(pos);this.camera.lookAt(target);this.cameraTween=null;}else{this.cameraTween={from:this.camera.position.clone(),to:pos,targetFrom:this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(0).add(this.focusTarget),targetTo:target,start:performance.now(),duration:430};}
   }
-  updatePositions(players){players.forEach((p,i)=>{const x=-15+p.position;this.tokens[i].position.set(x,.35,i===0?-.55:.55);});}
-  movePlayer(index,from,to,callback){const token=this.tokens[index];const steps=Math.max(1,to-from);const duration=Math.max(380,steps*240);const start=performance.now();const startX=-15+from;const endX=-15+to;
-    this.animations.push({token,update:(now)=>{const t=Math.min(1,(now-start)/duration);const eased=t*t*(3-2*t);token.position.x=startX+(endX-startX)*eased;token.position.y=.35+Math.abs(Math.sin(t*Math.PI*steps))*0.28; if(t>=1){token.position.set(endX,.35,index===0?-.55:.55);callback?.();return true;}return false;}});
+  updatePositions(players){players.forEach((p,i)=>{this.tokens[i].position.copy(this.tilePoint(p.position,i));});}
+  movePlayer(index,from,to,callback){const token=this.tokens[index];const steps=Math.max(1,to-from);const duration=Math.max(380,steps*240);const start=performance.now();const startPoint=this.tilePoint(from,index);const endPoint=this.tilePoint(to,index);
+    this.animations.push({token,update:(now)=>{const t=Math.min(1,(now-start)/duration);const eased=t*t*(3-2*t);token.position.lerpVectors(startPoint,endPoint,eased);token.position.y+=Math.abs(Math.sin(t*Math.PI*steps))*0.28; if(t>=1){token.position.copy(endPoint);callback?.();return true;}return false;}});
   }
   sparkle(index){const p=this.tokens[index].position;for(let i=0;i<(this.lowPower?9:24);i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045+Math.random()*.035,8,6),new THREE.MeshBasicMaterial({color:[0xffdf8a,0xffffff,0x8fd8ff,0xffa8a0][i%4]}));m.position.copy(p).add(new THREE.Vector3((Math.random()-.5)*1.4,.5+Math.random()*1.1,(Math.random()-.5)*1.2));this.scene.add(m);this.particles.push({mesh:m,velocity:new THREE.Vector3((Math.random()-.5)*.025,.025+Math.random()*.035,(Math.random()-.5)*.025),life:1});}}
   launchFireworks(){const count=this.lowPower?2:6;for(let j=0;j<count;j++){const origin=new THREE.Vector3(-10+Math.random()*20,3+Math.random()*4,-1+Math.random()*2);for(let i=0;i<(this.lowPower?18:42);i++){const mesh=new THREE.Mesh(new THREE.SphereGeometry(.045,7,5),new THREE.MeshBasicMaterial({color:[0xffcf75,0xff8f80,0x8ec9ff,0xf6f0d2][i%4]}));mesh.position.copy(origin);this.scene.add(mesh);const a=Math.random()*Math.PI*2,s=.025+Math.random()*.08;this.fireworkParticles.push({mesh,v:new THREE.Vector3(Math.cos(a)*s,Math.random()*.1+.025,Math.sin(a)*s),life:1});}}}
   launchConfetti(){const colors=[0xffcf75,0xff8f80,0x8ec9ff,0xf6f0d2,0x9bd7bd];const count=this.lowPower?28:80;for(let i=0;i<count;i++){const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.11,.16),new THREE.MeshBasicMaterial({color:colors[i%colors.length],side:THREE.DoubleSide}));mesh.position.set((Math.random()-.5)*25,5+Math.random()*5,(Math.random()-.5)*5);mesh.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);this.scene.add(mesh);this.fireworkParticles.push({mesh,v:new THREE.Vector3((Math.random()-.5)*.025,-.012-Math.random()*.018,(Math.random()-.5)*.018),life:1});}}
-  victoryDance(){this.tokens.forEach((p,i)=>{const baseX=-.5+i;this.animations.push({token:p,update:(now)=>{const t=(now%1800)/1800;p.position.x=baseX+Math.sin(t*Math.PI*2)*.5;p.position.y=.35+Math.abs(Math.sin(t*Math.PI*4))*.42;p.rotation.y=Math.sin(t*Math.PI*2)*.35;return false;}});});this.launchFireworks();}
+  victoryDance(){this.tokens.forEach((p,i)=>{const baseX=-.55+i*1.1;this.animations.push({token:p,update:(now)=>{const t=(now%1800)/1800;p.position.set(baseX+Math.sin(t*Math.PI*2)*.5,.36+Math.abs(Math.sin(t*Math.PI*4))*.42,.2);p.rotation.y=Math.sin(t*Math.PI*2)*.35;return false;}});});this.launchFireworks();}
   setLowPower(on){this.lowPower=on;this.renderer.shadowMap.enabled=!on;this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,on?1:2));}
   skipAnimations(){this.animations=[];this.particles.forEach(p=>this.scene.remove(p.mesh));this.fireworkParticles.forEach(p=>this.scene.remove(p.mesh));this.particles=[];this.fireworkParticles=[];}
   animate(){requestAnimationFrame(()=>this.animate());const now=performance.now();const elapsed=this.clock.getElapsedTime();

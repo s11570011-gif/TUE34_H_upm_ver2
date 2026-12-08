@@ -31,7 +31,7 @@ async function reset(){busy=true;button.disabled=true;try{const data=await api('
 form.addEventListener('submit',async(e)=>{e.preventDefault();if(busy||!gameState||gameState.finished)return;const raw=input.value.trim();if(!/^\d+$/.test(raw)){setFeedback('請輸入 1～100 的整數。','bad');return;}const guess=Number(raw);if(guess<gameState.lower||guess>gameState.upper){setFeedback(`目前只能猜 ${gameState.lower}～${gameState.upper}。`,'bad');return;}
   busy=true;button.disabled=true;input.disabled=true;const before=gameState;const active=before.current_player;const oldPos=before.players[active].position;
   try{const data=await api('/api/guess',{guess});const state=data.state;const result=data.result;const newPos=state.players[active].position;const event=state.last_event.type;
-    const hint=result.hint;const moveText=result.steps>0?`前進 ${result.steps} 格`:'原地不動';setFeedback(`${hint}　差距 ${result.difference}，${moveText}。`,event==='correct'||event==='win'?'good':result.steps===0?'':'');
+    const hint=result.hint;const moveText=result.steps>0?`前進 ${result.steps} 格`:'原地不動';setFeedback(`${hint}　${moveText}。`,event==='correct'||event==='win'?'good':result.steps===0?'':'');
     render({...state,players:before.players.map((p,i)=>i===active?{...p,position:oldPos}:p)});
     if(dock&&$('autoCamera').checked)dock.setCamera('event',true,active);
     await new Promise(resolve=>setTimeout(resolve,150));
