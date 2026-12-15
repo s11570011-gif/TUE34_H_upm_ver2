@@ -40,7 +40,7 @@ form.addEventListener('submit',async(e)=>{e.preventDefault();if(busy||!gameState
     if(dock&&event==='correct'){dock.jumpCelebrate(active);dock.sparkle(active);if($('autoCamera').checked)dock.setCamera('event',true,active);}
     if(dock&&event==='win'){
       dock.sparkle(active);dock.victoryDance(active);dock.launchConfetti();
-      if($('autoCamera').checked)dock.setCamera('event',true,active);
+      if($('autoCamera').checked)dock.setCamera('victory',true,active);
       render(state);setTimeout(()=>{$('winnerOverlay').classList.remove('hidden');},850);
     }else{render(state);if(dock&&$('autoCamera').checked)setTimeout(()=>dock.setCamera('iso',true),650);}
     if(event==='correct'&&event!=='win')setFeedback(`${hint} 前進 5 格！新密碼已抽取，範圍重設為 1～100。`,'good');

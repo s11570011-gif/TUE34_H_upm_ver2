@@ -15,7 +15,7 @@ export class DockScene {
     this.camera=new THREE.PerspectiveCamera(40,1,.1,150); this.camera.position.set(22,22,28);
     this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75)); this.renderer.shadowMap.enabled=true; this.renderer.shadowMap.type=THREE.PCFSoftShadowMap; this.renderer.outputColorSpace=THREE.SRGBColorSpace; this.renderer.toneMapping=THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure=1.18; this.renderer.setClearColor(0xc9e9ff,1);
     container.appendChild(this.renderer.domElement); this.renderer.domElement.setAttribute('aria-label','可互動 3D 棋盤');
-    this.clock=new THREE.Clock(); this.tokens=[]; this.particles=[]; this.fireworkParticles=[]; this.animations=[]; this.autoCamera=true; this.lowPower=false; this.mode='iso'; this.cameraPlayerIndex=0; this.focusTarget=new THREE.Vector3(0,0,0); this.cameraTarget=new THREE.Vector3(0,0,0); this.cameraTween=null; this.elapsed=0; this.disposed=false; this.maxParticles=260; this.lastResizeAt=0; this.victoryActive=false;
+    this.clock=new THREE.Clock(); this.tokens=[]; this.particles=[]; this.fireworkParticles=[]; this.animations=[]; this.autoCamera=true; this.lowPower=false; this.mode='iso'; this.cameraPlayerIndex=0; this.focusTarget=new THREE.Vector3(0,0,0); this.cameraTarget=new THREE.Vector3(0,0,0); this.cameraTween=null; this.elapsed=0; this.disposed=false; this.maxParticles=260; this.lastResizeAt=0; this.victoryActive=false; this.victoryDanceState=null;
     this.buildLights(); this.buildEnvironment(); this.buildBoard(); this.buildPieces(); this.resizeObserver=new ResizeObserver(()=>this.resize()); this.resizeObserver.observe(container); this.resize(); this.setCamera('iso',false); this.animate();
   }
   material(color,roughness=.68,metalness=.12){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
@@ -94,6 +94,7 @@ export class DockScene {
     if(mode==='top'){target=new THREE.Vector3(0,0,0);pos=new THREE.Vector3(0,34*fit,.01);}
     else if(mode==='wide'){target=new THREE.Vector3(0,0,0);pos=new THREE.Vector3(25*fit,27*fit,32*fit);}
     else if(mode==='event'){const idx=playerIndex??0;const p=this.tokens[idx];target=p.position.clone().add(new THREE.Vector3(0,.52,0));const d=narrow?7.6:6.2;pos=target.clone().add(new THREE.Vector3(d*.62,d*.52,d*.82));}
+    else if(mode==='victory'){target=this.tilePositions[30].clone().add(new THREE.Vector3(0,.45,0));const d=narrow?15:12;pos=target.clone().add(new THREE.Vector3(d*.68,d*.62,d*.86));}
     else{target=new THREE.Vector3(0,0,0);pos=new THREE.Vector3(22*fit,24*fit,27*fit);if(narrow)pos.z+=5;}
     return {pos,target};
   }
@@ -123,36 +124,42 @@ export class DockScene {
   launchFireworks(){const bursts=this.lowPower?2:4;for(let j=0;j<bursts;j++){const origin=new THREE.Vector3(-9+Math.random()*18,3.2+Math.random()*4,-2+Math.random()*4);const count=this.lowPower?14:28;for(let i=0;i<count;i++){const mesh=new THREE.Mesh(new THREE.SphereGeometry(.045,7,5),new THREE.MeshBasicMaterial({color:[0xffcf75,0xff8f80,0x8ec9ff,0xf6f0d2][i%4]}));mesh.position.copy(origin);this.scene.add(mesh);const a=Math.random()*Math.PI*2;const z=Math.random()*2-1;const radial=Math.sqrt(1-z*z);const speed=.045+Math.random()*.075;this.fireworkParticles.push({mesh,v:new THREE.Vector3(Math.cos(a)*radial*speed,z*speed,Math.sin(a)*radial*speed),life:1.25,gravity:.002});}}}
   launchConfetti(){const colors=[0xffcf75,0xff8f80,0x8ec9ff,0xf6f0d2,0x9bd7bd];const count=this.lowPower?24:72;for(let i=0;i<count;i++){const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.11,.16),new THREE.MeshBasicMaterial({color:colors[i%colors.length],side:THREE.DoubleSide}));mesh.position.set((Math.random()-.5)*22,5+Math.random()*5,(Math.random()-.5)*10);mesh.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);this.scene.add(mesh);this.fireworkParticles.push({mesh,v:new THREE.Vector3((Math.random()-.5)*.035,-.018-Math.random()*.025,(Math.random()-.5)*.025),life:2.1,gravity:.0002,spin:(Math.random()-.5)*.12});}}
   victoryDance(winnerIndex=0){
-    // Lock both pawns into a small celebration formation beside the actual finish tile.
-    // updatePositions() must not snap them back onto their board coordinates during render().
+    // Dedicated victory state is updated directly by animate(), independent of
+    // the normal movement/idle animation queue. This prevents render() or a
+    // completed move animation from hiding or snapping either pawn away.
     this.victoryActive=true;
-    const winner=this.tokens[Math.max(0,Math.min(1,winnerIndex))];
-    const finishIndex=Number(winner?.userData.position??30);
-    const center=this.tilePositions[Math.max(0,Math.min(30,finishIndex))].clone();
+    const finish=this.tilePositions[30].clone();
     this.animations=this.animations.filter(a=>!this.tokens.includes(a.token));
+    this.victoryDanceState={center:finish,start:performance.now(),winnerIndex};
     this.tokens.forEach((token,i)=>{
       token.visible=true;
-      const side=i===0?-1:1;
-      const base=new THREE.Vector3(center.x+side*.48,.36,center.z+.18);
-      token.position.copy(base);
-      const start=performance.now();
-      this.animations.push({token,kind:'dance',update:(now)=>{
-        const t=(now-start)/1000;
-        token.visible=true;
-        token.position.set(base.x+Math.sin(t*4+i*.8)*.16,.36+Math.abs(Math.sin(t*7+i*.7))*.48,base.z+Math.cos(t*3.5+i*.6)*.12);
-        token.rotation.y=Math.sin(t*4+i*.8)*.55;
-        token.rotation.z=Math.sin(t*7+i*.7)*.13;
-        return false;
-      }});
+      token.userData.position=30;
+      token.rotation.set(0,0,0);
+      token.position.set(finish.x+(i===0?-.62:.62),.38,finish.z+.25);
+      token.scale.setScalar(1);
     });
     this.launchFireworks();
   }
 
   setLowPower(on){this.lowPower=on;this.maxParticles=on?90:260;this.renderer.shadowMap.enabled=!on;if(this.keyLight)this.keyLight.shadow.mapSize.setScalar(on?512:1536);this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,on?1:1.75));this.renderer.setSize(this.container.clientWidth||800,this.container.clientHeight||500,false);}
-  skipAnimations(){this.victoryActive=false;this.animations=[];this.particles.forEach(p=>this.scene.remove(p.mesh));this.fireworkParticles.forEach(p=>this.scene.remove(p.mesh));this.particles=[];this.fireworkParticles=[];this.tokens.forEach(p=>{p.visible=true;p.rotation.set(0,0,0);});}
+  skipAnimations(){this.victoryActive=false;this.victoryDanceState=null;this.animations=[];this.particles.forEach(p=>this.scene.remove(p.mesh));this.fireworkParticles.forEach(p=>this.scene.remove(p.mesh));this.particles=[];this.fireworkParticles=[];this.tokens.forEach(p=>{p.visible=true;p.rotation.set(0,0,0);});}
   animate(){if(this.disposed)return;requestAnimationFrame(()=>this.animate());const now=performance.now();const delta=Math.min(.04,this.clock.getDelta());this.elapsed+=delta;
     this.animations=this.animations.filter(a=>!a.update(now));
-    this.tokens.forEach((p,i)=>{const active=this.animations.some(a=>a.token===p);if(!active){p.position.y=.36+Math.sin(this.elapsed*3.2+i*1.8)*.075;}});
+    if(this.victoryDanceState){
+      const {center,start}=this.victoryDanceState;
+      const t=(now-start)/1000;
+      this.tokens.forEach((token,i)=>{
+        token.visible=true;
+        const phase=t*7+i*Math.PI;
+        token.position.set(center.x+(i===0?-.62:.62)+Math.sin(t*3.2+i)*.10,
+          .38+Math.abs(Math.sin(phase))*.52,
+          center.z+.25+Math.cos(t*3.2+i)*.10);
+        token.rotation.y=Math.sin(t*4+i*Math.PI)*.42;
+        token.rotation.z=Math.sin(phase)*.10;
+      });
+    }else{
+      this.tokens.forEach((p,i)=>{const active=this.animations.some(a=>a.token===p);if(!active){p.visible=true;p.position.y=.36+Math.sin(this.elapsed*3.2+i*1.8)*.075;}});
+    }
     if(this.cameraTween){const t=Math.min(1,(now-this.cameraTween.start)/this.cameraTween.duration);const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;this.camera.position.lerpVectors(this.cameraTween.from,this.cameraTween.to,e);const target=this.cameraTween.targetFrom.clone().lerp(this.cameraTween.targetTo,e);this.cameraTarget.copy(target);this.camera.lookAt(target);if(t>=1)this.cameraTween=null;}
     const updateList=(list)=>{for(let i=list.length-1;i>=0;i--){const p=list[i];const velocity=p.velocity||p.v;velocity.y-=p.gravity||0;p.mesh.position.add(velocity);if(p.spin)p.mesh.rotation.z+=p.spin;p.life-=delta*(p.v?0.62:0.8);p.mesh.scale.setScalar(Math.max(.01,p.life));if(p.life<=0){this.scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();list.splice(i,1);}}};updateList(this.particles);updateList(this.fireworkParticles);
     if(this.particles.length+this.fireworkParticles.length>this.maxParticles){const overflow=this.particles.length+this.fireworkParticles.length-this.maxParticles;for(let i=0;i<overflow;i++){const list=this.particles.length?this.particles:this.fireworkParticles;const old=list.shift();if(old){this.scene.remove(old.mesh);old.mesh.geometry.dispose();old.mesh.material.dispose();}}}
