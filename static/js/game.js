@@ -36,6 +36,7 @@ form.addEventListener('submit',async(e)=>{e.preventDefault();if(busy||!gameState
     if(dock&&$('autoCamera').checked)dock.setCamera('event',true,active);
     await new Promise(resolve=>setTimeout(resolve,150));
     if(dock&&newPos>oldPos){await new Promise(resolve=>dock.movePlayer(active,oldPos,newPos,resolve));}
+    if(dock&&$('autoCamera').checked)dock.setCamera('event',true,active);
     if(dock&&event==='correct'){dock.jumpCelebrate(active);dock.sparkle(active);if($('autoCamera').checked)dock.setCamera('event',true,active);}
     if(dock&&event==='win'){
       dock.sparkle(active);dock.victoryDance();dock.launchConfetti();
