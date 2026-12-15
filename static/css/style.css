@@ -24,5 +24,5 @@ body{background:radial-gradient(ellipse at 50% 0%,#fffdf2 0,#fff4d6 60%,#f8dfad 
 .players-panel,.rules-panel{background:#fffdf7}.player-dot.p1-dot{background:#5d9fe4}.player-dot.p2-dot{background:#e98ca0}.mini-track{background:#f4eadb}.player-line strong{color:#765438}.player-line strong span{color:#b69e82}
 .rule-grid div{background:#fff3d8;border:1px solid #f3dfb5}.rule-grid b{color:#83572f}.rule-grid span{color:#a98b68}.tiny-label{color:#b29472}
 .toggle-label{color:#927557}.toggle{background:#ead8b9}.toggle-label input:checked+.toggle{background:#8fc88d}.footer{color:#b39472;border-color:#efdcb9}
-.winner-overlay{background:#704d2b75}.winner-card{background:#fff8e6;border:2px solid #efc36e}.winner-crown{color:#e9ad36}.winner-card h2{color:#75472b}.winner-card p,.winner-card>span{color:#a88a68}
+.winner-overlay{background:rgba(112,77,43,.14);backdrop-filter:none;-webkit-backdrop-filter:none}.winner-card{background:rgba(255,248,230,.78);border:2px solid rgba(239,195,110,.9);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}.winner-crown{color:#e9ad36}.winner-card h2{color:#75472b}.winner-card p,.winner-card>span{color:#a88a68}
 @media(max-width:520px){.scene-frame{border-width:3px}}

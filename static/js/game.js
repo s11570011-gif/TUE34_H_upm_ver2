@@ -2,7 +2,7 @@ import { DockScene } from './scene3d.js';
 
 const $ = (id) => document.getElementById(id);
 const form=$('guessForm'), input=$('guessInput'), button=$('guessButton');
-let gameState=null, dock=null, busy=false, elapsedBase=0, elapsedStarted=Date.now(), timerHandle=null;
+let gameState=null, dock=null, busy=false, elapsedBase=0, elapsedStarted=Date.now(), timerHandle=null, victoryOverlayTimer=null;
 
 function formatTime(seconds){const m=Math.floor(seconds/60).toString().padStart(2,'0');const s=(seconds%60).toString().padStart(2,'0');return `${m}:${s}`;}
 function setFeedback(message,type=''){const box=$('feedback');box.className=`feedback ${type}`;box.innerHTML=`<span class="feedback-icon">${type==='good'?'✦':type==='bad'?'!':'◇'}</span><span>${message}</span>`;}
@@ -26,7 +26,7 @@ function render(state){gameState=state;const p1=state.players[0],p2=state.player
 async function api(path,body){const res=await fetch(path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});const data=await res.json();if(!res.ok||data.ok===false)throw new Error(data.error||'伺服器發生錯誤');return data;}
 async function loadState(){try{const state=await api('/api/state');render(state);$('sceneLoading').classList.add('hidden');}catch(err){setFeedback(`無法連線：${err.message}`,'bad');}}
 function startTimer(){if(timerHandle)clearInterval(timerHandle);timerHandle=setInterval(()=>{if(!gameState)return;const total=elapsedBase+Math.floor((Date.now()-elapsedStarted)/1000);$('elapsed').textContent=formatTime(total);},1000);}
-async function reset(){busy=true;button.disabled=true;try{const data=await api('/api/reset',{});elapsedBase=0;elapsedStarted=Date.now();$('winnerOverlay').classList.add('hidden');if(dock){dock.skipAnimations();dock.setCamera('wide',false);setTimeout(()=>dock.setCamera('iso',true),150);}render(data.state);setFeedback('新密碼卡已抽取，玩家 1 請開始猜測！');input.value='';input.focus();}catch(err){setFeedback(err.message,'bad');}finally{busy=false;render(gameState);}}
+async function reset(){if(victoryOverlayTimer){clearTimeout(victoryOverlayTimer);victoryOverlayTimer=null;}busy=true;button.disabled=true;try{const data=await api('/api/reset',{});elapsedBase=0;elapsedStarted=Date.now();$('winnerOverlay').classList.add('hidden');if(dock){dock.skipAnimations();dock.setCamera('wide',false);setTimeout(()=>dock.setCamera('iso',true),150);}render(data.state);setFeedback('新密碼卡已抽取，玩家 1 請開始猜測！');input.value='';input.focus();}catch(err){setFeedback(err.message,'bad');}finally{busy=false;render(gameState);}}
 
 form.addEventListener('submit',async(e)=>{e.preventDefault();if(busy||!gameState||gameState.finished)return;const raw=input.value.trim();if(!/^\d+$/.test(raw)){setFeedback('請輸入 2～99 的整數。','bad');return;}const guess=Number(raw);const minGuess=gameState.lower+1,maxGuess=gameState.upper-1;if(guess<minGuess||guess>maxGuess){setFeedback(`請輸入 ${minGuess}～${maxGuess} 之間的數字（不包含邊界）。`,'bad');return;}
   busy=true;button.disabled=true;input.disabled=true;const before=gameState;const active=before.current_player;const oldPos=before.players[active].position;
@@ -41,7 +41,7 @@ form.addEventListener('submit',async(e)=>{e.preventDefault();if(busy||!gameState
     if(dock&&event==='win'){
       dock.sparkle(active);dock.victoryDance(active);dock.launchConfetti();
       if($('autoCamera').checked)dock.setCamera('victory',true,active);
-      render(state);setTimeout(()=>{$('winnerOverlay').classList.remove('hidden');},850);
+      render(state);if(victoryOverlayTimer)clearTimeout(victoryOverlayTimer);victoryOverlayTimer=setTimeout(()=>{if(gameState?.finished)$('winnerOverlay').classList.remove('hidden');victoryOverlayTimer=null;},5000);
     }else{render(state);if(dock&&$('autoCamera').checked)setTimeout(()=>dock.setCamera('iso',true),650);}
     if(event==='correct'&&event!=='win')setFeedback(`${hint} 前進 5 格！新密碼已抽取，範圍重設為 1～100。`,'good');
     input.value='';
