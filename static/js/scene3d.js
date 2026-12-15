@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-const COLORS = { navy:0x263b55, tile:0x344b68, tile2:0x405a78, amber:0xf2bd65, blue:0x70b6f1, coral:0xf18c7c, metal:0x9aa9b5, dark:0x18283d };
+const COLORS = { navy:0xffe8b8, tile:0xffd36b, tile2:0xf49a70, amber:0xffc84e, blue:0x62a9ed, coral:0xe9829b, metal:0xe7c58d, dark:0x805034 };
 
 function labelTexture(text, color='#e9f0f6', bg='#263b55') {
   const canvas=document.createElement('canvas'); canvas.width=256; canvas.height=128;
@@ -11,37 +11,37 @@ function labelTexture(text, color='#e9f0f6', bg='#263b55') {
 
 export class DockScene {
   constructor(container) {
-    this.container=container; this.scene=new THREE.Scene(); this.scene.background=new THREE.Color(0x24374e); this.scene.fog=new THREE.Fog(0x24374e,25,62);
+    this.container=container; this.scene=new THREE.Scene(); this.scene.background=new THREE.Color(0xc9e9ff); this.scene.fog=new THREE.Fog(0xc9e9ff,34,78);
     this.camera=new THREE.PerspectiveCamera(40,1,.1,150); this.camera.position.set(22,22,28);
-    this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2)); this.renderer.shadowMap.enabled=true; this.renderer.shadowMap.type=THREE.PCFSoftShadowMap; this.renderer.outputColorSpace=THREE.SRGBColorSpace; this.renderer.toneMapping=THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure=1.2;
+    this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2)); this.renderer.shadowMap.enabled=true; this.renderer.shadowMap.type=THREE.PCFSoftShadowMap; this.renderer.outputColorSpace=THREE.SRGBColorSpace; this.renderer.toneMapping=THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure=1.35;
     container.appendChild(this.renderer.domElement); this.renderer.domElement.setAttribute('aria-label','可互動 3D 棋盤');
     this.clock=new THREE.Clock(); this.tokens=[]; this.particles=[]; this.fireworkParticles=[]; this.animations=[]; this.autoCamera=true; this.lowPower=false; this.mode='iso'; this.focusTarget=new THREE.Vector3(0,0,0); this.cameraTween=null; this.elapsed=0; this.disposed=false;
     this.buildLights(); this.buildEnvironment(); this.buildBoard(); this.buildPieces(); this.resizeObserver=new ResizeObserver(()=>this.resize()); this.resizeObserver.observe(container); this.resize(); this.setCamera('iso',false); this.animate();
   }
   material(color,roughness=.68,metalness=.12){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
   box(w,h,d,mat,x,y,z,group=this.scene,r=.06){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;}
-  buildLights(){this.scene.add(new THREE.HemisphereLight(0xc8ddf1,0x344052,2.0));const key=new THREE.DirectionalLight(0xffe2b6,3.1);key.position.set(-13,24,13);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-25;key.shadow.camera.right=25;key.shadow.camera.top=25;key.shadow.camera.bottom=-25;key.shadow.bias=-.00025;this.scene.add(key);const rim=new THREE.DirectionalLight(0x8ab9ee,1.5);rim.position.set(8,11,-18);this.scene.add(rim);}
+  buildLights(){this.scene.add(new THREE.HemisphereLight(0xffffff,0xead4a9,2.25));const key=new THREE.DirectionalLight(0xfff0cf,3.0);key.position.set(-13,24,13);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-25;key.shadow.camera.right=25;key.shadow.camera.top=25;key.shadow.camera.bottom=-25;key.shadow.bias=-.00025;this.scene.add(key);const rim=new THREE.DirectionalLight(0xffd7a1,1.15);rim.position.set(8,11,-18);this.scene.add(rim);}
   buildEnvironment(){
-    this.box(25,.5,25,this.material(0x6f7d88,.9,.35),0,-.48,0,this.scene,.16);
-    const floor=this.box(90,.2,80,this.material(0x1d2c40,.95,.08),0,-.85,0,this.scene,.04);floor.receiveShadow=true;
+    this.box(25,.5,25,this.material(0xf1d8a7,.92,.02),0,-.48,0,this.scene,.16);
+    const floor=this.box(90,.2,80,this.material(0xc8e7b0,.98,0),0,-.85,0,this.scene,.04);floor.receiveShadow=true;
     // Dock lights frame the square board without covering the numbered route.
-    for(let i=0;i<9;i++){const x=-9+i*2.25;for(const z of [-11.2,11.2]){this.box(.12,.72,.12,this.material(0x718392,.5,.6),x,.05,z,this.scene,.04);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),new THREE.MeshStandardMaterial({color:COLORS.amber,emissive:COLORS.amber,emissiveIntensity:1.2}));lamp.position.set(x,.48,z);this.scene.add(lamp);}}
+    for(let i=0;i<9;i++){const x=-9+i*2.25;for(const z of [-11.2,11.2]){this.box(.12,.72,.12,this.material(0xe4b76d,.72,.02),x,.05,z,this.scene,.04);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),new THREE.MeshStandardMaterial({color:COLORS.amber,emissive:COLORS.amber,emissiveIntensity:1.2}));lamp.position.set(x,.48,z);this.scene.add(lamp);}}
     // Low background gantry.
-    this.box(22,.22,.25,this.material(0x566a7e,.8,.35),0,2.8,-12,this.scene,.04);
-    for(const x of [-10,-5,0,5,10])this.box(.18,2.8,.18,this.material(0x60768a,.8,.45),x,1.35,-12,this.scene,.04);
+    this.box(22,.22,.25,this.material(0x9acb91,.9,0),0,2.8,-12,this.scene,.04);
+    for(const x of [-10,-5,0,5,10])this.box(.18,2.8,.18,this.material(0xa5cf98,.9,0),x,1.35,-12,this.scene,.04);
     // Secret vault behind the top edge of the board.
     const vault=new THREE.Group();vault.position.set(0,0,-12.4);this.scene.add(vault);
-    this.box(2.2,1.9,1.65,this.material(0x63798b,.35,.65),0,.85,0,vault,.12);
-    this.box(1.7,1.35,.12,this.material(0x26384e,.4,.55),0,.9,.9,vault,.05);
+    this.box(2.2,1.9,1.65,this.material(0xc78a4d,.55,.02),0,.85,0,vault,.12);
+    this.box(1.7,1.35,.12,this.material(0x8b5434,.65,.02),0,.9,.9,vault,.05);
     const dial=new THREE.Mesh(new THREE.TorusGeometry(.34,.075,12,32),this.material(COLORS.amber,.3,.6));dial.position.set(0,1,.99);vault.add(dial);
     const core=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.1,20),this.material(0xe6b763,.3,.55));core.rotation.x=Math.PI/2;core.position.set(0,1,.99);vault.add(core);
-    const plate=new THREE.Mesh(new THREE.PlaneGeometry(1.45,.28),new THREE.MeshBasicMaterial({map:labelTexture('SEALED CODE','#f4c878','#26384e')}));plate.position.set(0,.38,.99);vault.add(plate);
+    const plate=new THREE.Mesh(new THREE.PlaneGeometry(1.45,.28),new THREE.MeshBasicMaterial({map:labelTexture('SECRET CODE','#fff1bd','#8b5434')}));plate.position.set(0,.38,.99);vault.add(plate);
   }
   buildBoard(){
     // The original HTML board is a 9x9 perimeter route with 31 numbered spaces.
     // Keep its exact route order: bottom edge -> right edge -> top edge -> left edge.
-    this.box(20.8,.38,20.8,this.material(0x8795a0,.58,.52),0,-.18,0,this.scene,.22);
-    this.box(20.45,.12,20.45,this.material(0x263b55,.75,.2),0,.06,0,this.scene,.18);
+    this.box(20.8,.38,20.8,this.material(0xf4d99e,.72,.02),0,-.18,0,this.scene,.22);
+    this.box(20.45,.12,20.45,this.material(0x9dc98d,.85,0),0,.06,0,this.scene,.18);
     const coords=[];
     for(let c=1;c<=9;c++)coords.push([9,c]);
     for(let r=8;r>=2;r--)coords.push([r,9]);
@@ -51,9 +51,9 @@ export class DockScene {
     coords.forEach(([row,col],i)=>{
       const x=(col-5)*2, z=(row-5)*2;
       this.tilePositions.push(new THREE.Vector3(x,.30,z));
-      const tile=this.box(1.78,.2,1.78,this.material(i===30?0x8b6740:(i%2?COLORS.tile:COLORS.tile2),.58,.18),x,.18,z,this.scene,.12);
+      const tile=this.box(1.78,.2,1.78,this.material(i===30?0xffc84e:(i%2?COLORS.tile:COLORS.tile2),.78,0),x,.18,z,this.scene,.12);
       tile.userData.index=i;this.tiles.push(tile);
-      const number=new THREE.Mesh(new THREE.PlaneGeometry(.72,.42),new THREE.MeshBasicMaterial({map:labelTexture(String(i).padStart(2,'0'),i===30?'#fff0d3':'#dce7f0',i===30?'#9a6d32':'#2a405b')}));
+      const number=new THREE.Mesh(new THREE.PlaneGeometry(.72,.42),new THREE.MeshBasicMaterial({map:labelTexture(String(i).padStart(2,'0'),i===30?'#fff9dc':'#75452b',i===30?'#d88b35':(i%2?'#f49a70':'#ffd36b'))}));
       number.rotation.x=-Math.PI/2;number.position.set(x,.292,z-.48);this.scene.add(number);
       if(i===0||i===30){
         const post=this.box(.16,.58,.16,this.material(i===30?COLORS.amber:0x8ab3d4,.35,.4),x,.48,z-.68,this.scene,.05);
@@ -61,14 +61,14 @@ export class DockScene {
       }
     });
     // Empty central island keeps the same open middle as the source board.
-    this.box(8,.22,8,this.material(0x314a62,.8,.16),0,.18,0,this.scene,.2);
-    const centerPlate=new THREE.Mesh(new THREE.PlaneGeometry(6.8,2.1),new THREE.MeshBasicMaterial({map:labelTexture('ULTIMATE PASSWORD','#f2c879','#1f344d')}));
+    this.box(8,.22,8,this.material(0xfff0c9,.9,0),0,.18,0,this.scene,.2);
+    const centerPlate=new THREE.Mesh(new THREE.PlaneGeometry(6.8,2.1),new THREE.MeshBasicMaterial({map:labelTexture('ULTIMATE PASSWORD','#8b4d2e','#ffe4a6')}));
     centerPlate.rotation.x=-Math.PI/2;centerPlate.position.set(0,.30,0);this.scene.add(centerPlate);
     // Public guess ledger is placed beside the left side of the square track.
     const ledger=new THREE.Group();ledger.position.set(-11.8,0,0);ledger.rotation.x=-.12;this.scene.add(ledger);
-    this.box(2.7,.35,2.2,this.material(0x8d9ba5,.45,.55),0,.15,0,ledger,.12);
-    this.box(2.45,.08,1.95,this.material(0x253b56,.5,.3),0,.36,0,ledger,.08);
-    const face=new THREE.Mesh(new THREE.PlaneGeometry(2.1,.8),new THREE.MeshBasicMaterial({map:labelTexture('GUESS LOG','#f2c879','#1f344d')}));face.rotation.x=-Math.PI/2;face.position.set(0,.415,0);ledger.add(face);
+    this.box(2.7,.35,2.2,this.material(0xf0c879,.72,.02),0,.15,0,ledger,.12);
+    this.box(2.45,.08,1.95,this.material(0xfff1ce,.82,0),0,.36,0,ledger,.08);
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(2.1,.8),new THREE.MeshBasicMaterial({map:labelTexture('GUESS LOG','#8b4d2e','#ffe4a6')}));face.rotation.x=-Math.PI/2;face.position.set(0,.415,0);ledger.add(face);
     // Amber guide lamps sit just outside the four sides of the route.
     for(let i=-4;i<=4;i+=2){for(const [x,z] of [[i*2,-9.7],[i*2,9.7],[-9.7,i*2],[9.7,i*2]]){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),new THREE.MeshStandardMaterial({color:COLORS.amber,emissive:COLORS.amber,emissiveIntensity:.8}));bulb.position.set(x,.27,z);this.scene.add(bulb);}}
   }

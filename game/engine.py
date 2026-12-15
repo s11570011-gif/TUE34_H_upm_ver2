@@ -35,7 +35,7 @@ class GameEngine:
                 {"name": "玩家 1", "position": self.START},
                 {"name": "玩家 2", "position": self.START},
             ]
-            self.password = self._rng.randint(1, 100)
+            self.password = self._rng.randint(2, 99)
             self.lower = 1
             self.upper = 100
             self.current_player = 0
@@ -66,8 +66,17 @@ class GameEngine:
         with self._lock:
             if self.finished:
                 return {"ok": False, "error": "本局遊戲已結束，請重新開始。"}, 409
-            if not self.lower <= guess <= self.upper:
-                return {"ok": False, "error": f"請輸入 {self.lower}～{self.upper} 之間的數字。"}, 400
+            # The lower and upper values are exclusive boundaries. The secret
+            # is always selected from 2..99, so players must guess strictly
+            # between the current boundaries.
+            min_guess = self.lower + 1
+            max_guess = self.upper - 1
+            if min_guess > max_guess or not min_guess <= guess <= max_guess:
+                if min_guess > max_guess:
+                    message = "目前沒有可猜的數字，請重新開始遊戲。"
+                else:
+                    message = f"請輸入 {min_guess}～{max_guess} 之間的數字（不包含邊界）。"
+                return {"ok": False, "error": message}, 400
 
             player = self.players[self.current_player]
             difference = abs(self.password - guess)
@@ -76,11 +85,11 @@ class GameEngine:
 
             if guess < self.password:
                 hint = "密碼比你猜的數字大！"
-                self.lower = guess + 1
+                self.lower = guess
                 event_type = "higher"
             elif guess > self.password:
                 hint = "密碼比你猜的數字小！"
-                self.upper = guess - 1
+                self.upper = guess
                 event_type = "lower"
             else:
                 hint = "恭喜猜中密碼！"
@@ -107,7 +116,7 @@ class GameEngine:
                 message = f"{player['name']} 抵達終點！獲得本場勝利！"
             else:
                 if difference == 0:
-                    self.password = self._rng.randint(1, 100)
+                    self.password = self._rng.randint(2, 99)
                     self.lower, self.upper = 1, 100
                     message += " 已抽取新密碼，範圍重設為 1～100。"
                 self.current_player = (self.current_player + 1) % 2

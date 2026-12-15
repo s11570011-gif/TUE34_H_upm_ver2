@@ -18,8 +18,8 @@ function render(state){gameState=state;const p1=state.players[0],p2=state.player
   $('p1Progress').style.width=`${p1.position/30*100}%`;$('p2Progress').style.width=`${p2.position/30*100}%`;
   const leader=p1.position===p2.position?'平手':p1.position>p2.position?'玩家 1':'玩家 2';$('leader').textContent=leader;
   const lead=Math.max(p1.position,p2.position);$('progressText').textContent=`${lead} / 30`;$('progressFill').style.width=`${lead/30*100}%`;
-  input.min=state.lower;input.max=state.upper;input.placeholder=`輸入 ${state.lower}～${state.upper}`;input.disabled=state.finished||busy;button.disabled=state.finished||busy;
-  $('inputHint').textContent=state.finished?'本局已結束，重新開始即可再玩。':`有效範圍：${state.lower}～${state.upper}，猜測後依差距決定前進格數。`;
+  const minGuess=state.lower+1,maxGuess=state.upper-1;input.min=minGuess;input.max=maxGuess;input.placeholder=minGuess<=maxGuess?`輸入 ${minGuess}～${maxGuess}`:'目前沒有可猜數字';input.disabled=state.finished||busy||minGuess>maxGuess;button.disabled=state.finished||busy||minGuess>maxGuess;
+  $('inputHint').textContent=state.finished?'本局已結束，重新開始即可再玩。':minGuess<=maxGuess?`可猜數字：${minGuess}～${maxGuess}（不包含範圍兩端），猜測後依差距決定前進格數。`:'目前沒有可猜數字，請重新開始遊戲。';
   if(dock)dock.updatePositions(state.players);
   if(state.finished){$('winnerName').textContent=`${state.winner} 獲勝！`;}
 }
@@ -28,7 +28,7 @@ async function loadState(){try{const state=await api('/api/state');render(state)
 function startTimer(){if(timerHandle)clearInterval(timerHandle);timerHandle=setInterval(()=>{if(!gameState)return;const total=elapsedBase+Math.floor((Date.now()-elapsedStarted)/1000);$('elapsed').textContent=formatTime(total);},1000);}
 async function reset(){busy=true;button.disabled=true;try{const data=await api('/api/reset',{});elapsedBase=0;elapsedStarted=Date.now();$('winnerOverlay').classList.add('hidden');if(dock){dock.skipAnimations();dock.setCamera('wide',false);setTimeout(()=>dock.setCamera('iso',true),150);}render(data.state);setFeedback('新密碼卡已抽取，玩家 1 請開始猜測！');input.value='';input.focus();}catch(err){setFeedback(err.message,'bad');}finally{busy=false;render(gameState);}}
 
-form.addEventListener('submit',async(e)=>{e.preventDefault();if(busy||!gameState||gameState.finished)return;const raw=input.value.trim();if(!/^\d+$/.test(raw)){setFeedback('請輸入 1～100 的整數。','bad');return;}const guess=Number(raw);if(guess<gameState.lower||guess>gameState.upper){setFeedback(`目前只能猜 ${gameState.lower}～${gameState.upper}。`,'bad');return;}
+form.addEventListener('submit',async(e)=>{e.preventDefault();if(busy||!gameState||gameState.finished)return;const raw=input.value.trim();if(!/^\d+$/.test(raw)){setFeedback('請輸入 2～99 的整數。','bad');return;}const guess=Number(raw);const minGuess=gameState.lower+1,maxGuess=gameState.upper-1;if(guess<minGuess||guess>maxGuess){setFeedback(`請輸入 ${minGuess}～${maxGuess} 之間的數字（不包含邊界）。`,'bad');return;}
   busy=true;button.disabled=true;input.disabled=true;const before=gameState;const active=before.current_player;const oldPos=before.players[active].position;
   try{const data=await api('/api/guess',{guess});const state=data.state;const result=data.result;const newPos=state.players[active].position;const event=state.last_event.type;
     const hint=result.hint;const moveText=result.steps>0?`前進 ${result.steps} 格`:'原地不動';setFeedback(`${hint}　${moveText}。`,event==='correct'||event==='win'?'good':result.steps===0?'':'');
