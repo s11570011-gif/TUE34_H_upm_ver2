@@ -15,7 +15,7 @@ export class DockScene {
     this.camera=new THREE.PerspectiveCamera(40,1,.1,150); this.camera.position.set(22,22,28);
     this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75)); this.renderer.shadowMap.enabled=true; this.renderer.shadowMap.type=THREE.PCFSoftShadowMap; this.renderer.outputColorSpace=THREE.SRGBColorSpace; this.renderer.toneMapping=THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure=1.18; this.renderer.setClearColor(0xc9e9ff,1);
     container.appendChild(this.renderer.domElement); this.renderer.domElement.setAttribute('aria-label','可互動 3D 棋盤');
-    this.clock=new THREE.Clock(); this.tokens=[]; this.particles=[]; this.fireworkParticles=[]; this.animations=[]; this.autoCamera=true; this.lowPower=false; this.mode='iso'; this.cameraPlayerIndex=0; this.focusTarget=new THREE.Vector3(0,0,0); this.cameraTarget=new THREE.Vector3(0,0,0); this.cameraTween=null; this.elapsed=0; this.disposed=false; this.maxParticles=260; this.lastResizeAt=0;
+    this.clock=new THREE.Clock(); this.tokens=[]; this.particles=[]; this.fireworkParticles=[]; this.animations=[]; this.autoCamera=true; this.lowPower=false; this.mode='iso'; this.cameraPlayerIndex=0; this.focusTarget=new THREE.Vector3(0,0,0); this.cameraTarget=new THREE.Vector3(0,0,0); this.cameraTween=null; this.elapsed=0; this.disposed=false; this.maxParticles=260; this.lastResizeAt=0; this.victoryActive=false;
     this.buildLights(); this.buildEnvironment(); this.buildBoard(); this.buildPieces(); this.resizeObserver=new ResizeObserver(()=>this.resize()); this.resizeObserver.observe(container); this.resize(); this.setCamera('iso',false); this.animate();
   }
   material(color,roughness=.68,metalness=.12){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
@@ -101,7 +101,7 @@ export class DockScene {
     if(!smooth){this.camera.position.copy(pos);this.cameraTarget.copy(target);this.camera.lookAt(target);this.cameraTween=null;}
     else{this.cameraTween={from:this.camera.position.clone(),to:pos,targetFrom:this.cameraTarget.clone(),targetTo:target,start:performance.now(),duration:520};}
   }
-  updatePositions(players){players.forEach((p,i)=>{this.tokens[i].userData.position=p.position;this.tokens[i].position.copy(this.tilePoint(p.position,i));});}
+  updatePositions(players){if(this.victoryActive)return;players.forEach((p,i)=>{const token=this.tokens[i];token.visible=true;token.userData.position=p.position;token.position.copy(this.tilePoint(p.position,i));});}
   movePlayer(index,from,to,callback){
     const token=this.tokens[index]; const count=Math.max(1,to-from); const start=performance.now();
     const startPoint=this.tilePoint(from,index); const endPoint=this.tilePoint(to,index);
@@ -122,10 +122,34 @@ export class DockScene {
   sparkle(index){const p=this.tokens[index].position;const count=this.lowPower?8:24;for(let i=0;i<count;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.045+Math.random()*.035,8,6),new THREE.MeshBasicMaterial({color:[0xffdf8a,0xffffff,0x8fd8ff,0xffa8a0][i%4]}));m.position.copy(p).add(new THREE.Vector3((Math.random()-.5)*1.4,.5+Math.random()*1.1,(Math.random()-.5)*1.2));this.scene.add(m);this.particles.push({mesh:m,velocity:new THREE.Vector3((Math.random()-.5)*.045,.045+Math.random()*.055,(Math.random()-.5)*.045),life:1.15,gravity:.0012});}}
   launchFireworks(){const bursts=this.lowPower?2:4;for(let j=0;j<bursts;j++){const origin=new THREE.Vector3(-9+Math.random()*18,3.2+Math.random()*4,-2+Math.random()*4);const count=this.lowPower?14:28;for(let i=0;i<count;i++){const mesh=new THREE.Mesh(new THREE.SphereGeometry(.045,7,5),new THREE.MeshBasicMaterial({color:[0xffcf75,0xff8f80,0x8ec9ff,0xf6f0d2][i%4]}));mesh.position.copy(origin);this.scene.add(mesh);const a=Math.random()*Math.PI*2;const z=Math.random()*2-1;const radial=Math.sqrt(1-z*z);const speed=.045+Math.random()*.075;this.fireworkParticles.push({mesh,v:new THREE.Vector3(Math.cos(a)*radial*speed,z*speed,Math.sin(a)*radial*speed),life:1.25,gravity:.002});}}}
   launchConfetti(){const colors=[0xffcf75,0xff8f80,0x8ec9ff,0xf6f0d2,0x9bd7bd];const count=this.lowPower?24:72;for(let i=0;i<count;i++){const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.11,.16),new THREE.MeshBasicMaterial({color:colors[i%colors.length],side:THREE.DoubleSide}));mesh.position.set((Math.random()-.5)*22,5+Math.random()*5,(Math.random()-.5)*10);mesh.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);this.scene.add(mesh);this.fireworkParticles.push({mesh,v:new THREE.Vector3((Math.random()-.5)*.035,-.018-Math.random()*.025,(Math.random()-.5)*.025),life:2.1,gravity:.0002,spin:(Math.random()-.5)*.12});}}
-  victoryDance(){this.animations=this.animations.filter(a=>!this.tokens.includes(a.token));this.tokens.forEach((p,i)=>{const baseX=-.65+i*1.3;const start=performance.now();this.animations.push({token:p,kind:'dance',update:(now)=>{const t=(now-start)/1000;p.position.set(baseX+Math.sin(t*4+i)*.38,.36+Math.abs(Math.sin(t*7+i))*.38,.2);p.rotation.y=Math.sin(t*4+i)*.45;p.rotation.z=Math.sin(t*7+i)*.08;return false;}});});this.launchFireworks();}
+  victoryDance(winnerIndex=0){
+    // Lock both pawns into a small celebration formation beside the actual finish tile.
+    // updatePositions() must not snap them back onto their board coordinates during render().
+    this.victoryActive=true;
+    const winner=this.tokens[Math.max(0,Math.min(1,winnerIndex))];
+    const finishIndex=Number(winner?.userData.position??30);
+    const center=this.tilePositions[Math.max(0,Math.min(30,finishIndex))].clone();
+    this.animations=this.animations.filter(a=>!this.tokens.includes(a.token));
+    this.tokens.forEach((token,i)=>{
+      token.visible=true;
+      const side=i===0?-1:1;
+      const base=new THREE.Vector3(center.x+side*.48,.36,center.z+.18);
+      token.position.copy(base);
+      const start=performance.now();
+      this.animations.push({token,kind:'dance',update:(now)=>{
+        const t=(now-start)/1000;
+        token.visible=true;
+        token.position.set(base.x+Math.sin(t*4+i*.8)*.16,.36+Math.abs(Math.sin(t*7+i*.7))*.48,base.z+Math.cos(t*3.5+i*.6)*.12);
+        token.rotation.y=Math.sin(t*4+i*.8)*.55;
+        token.rotation.z=Math.sin(t*7+i*.7)*.13;
+        return false;
+      }});
+    });
+    this.launchFireworks();
+  }
 
   setLowPower(on){this.lowPower=on;this.maxParticles=on?90:260;this.renderer.shadowMap.enabled=!on;if(this.keyLight)this.keyLight.shadow.mapSize.setScalar(on?512:1536);this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,on?1:1.75));this.renderer.setSize(this.container.clientWidth||800,this.container.clientHeight||500,false);}
-  skipAnimations(){this.animations=[];this.particles.forEach(p=>this.scene.remove(p.mesh));this.fireworkParticles.forEach(p=>this.scene.remove(p.mesh));this.particles=[];this.fireworkParticles=[];this.tokens.forEach(p=>{p.rotation.set(0,0,0);});}
+  skipAnimations(){this.victoryActive=false;this.animations=[];this.particles.forEach(p=>this.scene.remove(p.mesh));this.fireworkParticles.forEach(p=>this.scene.remove(p.mesh));this.particles=[];this.fireworkParticles=[];this.tokens.forEach(p=>{p.visible=true;p.rotation.set(0,0,0);});}
   animate(){if(this.disposed)return;requestAnimationFrame(()=>this.animate());const now=performance.now();const delta=Math.min(.04,this.clock.getDelta());this.elapsed+=delta;
     this.animations=this.animations.filter(a=>!a.update(now));
     this.tokens.forEach((p,i)=>{const active=this.animations.some(a=>a.token===p);if(!active){p.position.y=.36+Math.sin(this.elapsed*3.2+i*1.8)*.075;}});

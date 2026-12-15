@@ -188,3 +188,36 @@
 
 ## 下一階段建議
 - 四個規劃階段已完成；建議先在使用者 Windows Chrome 進行實機驗收，依實際畫面回報修正問題。本次 V4.0 到此停止，不自行新增第五階段。
+
+
+# V4.0.1 勝利棋子消失與雙棋子跳舞修正
+
+## 問題原因
+- 原本 `victoryDance()` 將棋子直接移到固定世界座標，且未依照終點位置定位，可能造成贏家棋子看起來消失或離開棋盤視野。
+- 勝利後 `render(state)` 與事件處理結尾的 `render(gameState)` 仍會呼叫 `updatePositions()`，把棋子位置重設回棋盤座標，覆蓋跳舞動畫，因此跳舞無法持續顯示。
+
+## 修正內容
+- `victoryDance(winnerIndex)` 改為以獲勝者實際停留的終點格作為中心，將兩顆棋子排在終點附近，持續上下跳躍並左右搖擺。
+- 勝利演出啟動後設定 `victoryActive`，`updatePositions()` 不再把棋子吸回原棋格，避免 `render()` 覆蓋慶祝位置。
+- 明確設定兩顆棋子 `visible=true`，避免棋子因可見狀態殘留而消失。
+- `skipAnimations()` 及重新開始時解除勝利鎖定，兩顆棋子恢復正常位置更新。
+- `game.js` 傳入獲勝玩家索引，讓慶祝隊形以真正的贏家為定位基準。
+
+## 修改檔案
+- `static/js/scene3d.js`
+- `static/js/game.js`
+- `README.md`
+- `PROGRESS.md`
+
+## 實際測試結果
+- `python -m py_compile app.py game/engine.py original_game.py`：通過。
+- `python -m unittest discover -s tests -v`：7 項通過。
+- `node --check --input-type=module < static/js/scene3d.js`：通過。
+- `node --check --input-type=module < static/js/game.js`：通過。
+- 勝利動畫靜態檢查：確認 `victoryDance(winnerIndex)`、`victoryActive` 防止位置覆寫、雙棋子可見狀態及 reset 解鎖程式均存在。
+- Chrome／WebGL 實際勝利流程：未執行，仍需在使用者瀏覽器驗收。
+
+## 尚未完成與下一步
+- 尚未在 Chrome 實際觸發抵達第 30 格的勝利流程確認視覺效果。
+- 建議部署此修正版後，進行一次實際勝利測試；若棋子仍有遮擋或鏡頭構圖問題，再依畫面調整隊形位置。
+- 本次只修正勝利慶祝，不新增其他階段功能。

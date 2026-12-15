@@ -39,7 +39,7 @@ form.addEventListener('submit',async(e)=>{e.preventDefault();if(busy||!gameState
     if(dock&&$('autoCamera').checked)dock.setCamera('event',true,active);
     if(dock&&event==='correct'){dock.jumpCelebrate(active);dock.sparkle(active);if($('autoCamera').checked)dock.setCamera('event',true,active);}
     if(dock&&event==='win'){
-      dock.sparkle(active);dock.victoryDance();dock.launchConfetti();
+      dock.sparkle(active);dock.victoryDance(active);dock.launchConfetti();
       if($('autoCamera').checked)dock.setCamera('event',true,active);
       render(state);setTimeout(()=>{$('winnerOverlay').classList.remove('hidden');},850);
     }else{render(state);if(dock&&$('autoCamera').checked)setTimeout(()=>dock.setCamera('iso',true),650);}
